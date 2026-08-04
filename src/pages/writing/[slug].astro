@@ -1,0 +1,183 @@
+---
+import { getCollection, render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+
+export async function getStaticPaths() {
+  const articles = await getCollection("articles", ({ data }) => !data.draft);
+  return articles.map((article) => ({
+    params: { slug: article.id },
+    props: { article },
+  }));
+}
+
+const { article } = Astro.props;
+const { Content } = await render(article);
+
+const dateFmt = (d: Date) =>
+  `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+
+/* Same category → same accent as the miniature note cards. */
+const ACCENTS: Record<string, string> = {
+  "AI Agent": "#6366f1",
+  "AI 实践案例": "#10b981",
+  读书笔记: "#f59e0b",
+  其他: "#f43f5e",
+};
+const accent = ACCENTS[article.data.category] ?? "#737373";
+---
+
+<Layout title={`${article.data.title} - 阑梦清川`}>
+  <article class="py-8">
+    <a href="/writing" class="text-sm text-neutral-400 hover:text-neutral-600"
+      >← 返回文章列表</a
+    >
+
+    <header class="mt-6">
+      <p class="flex items-center gap-2 text-xs text-neutral-500">
+        <span
+          class="inline-block size-2 rounded-full"
+          style={`background:${accent}`}></span>
+        {article.data.category}
+        <span aria-hidden="true">·</span>
+        <time datetime={article.data.date.toISOString()}
+          >{dateFmt(article.data.date)}</time
+        >
+      </p>
+      <h1 class="mt-3 text-2xl font-semibold leading-snug text-neutral-900">
+        {article.data.title}
+      </h1>
+      {
+        article.data.tags.length > 0 && (
+          <p class="mt-3 flex flex-wrap gap-1.5">
+            {article.data.tags.map((tag) => (
+              <span class="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs text-neutral-500">
+                {tag}
+              </span>
+            ))}
+          </p>
+        )
+      }
+      {
+        article.data.cover && (
+          <img
+            src={article.data.cover}
+            alt=""
+            class="mt-6 w-full rounded-xl shadow-sm"
+            loading="lazy"
+          />
+        )
+      }
+    </header>
+
+    <div class="prose mt-8">
+      <Content />
+    </div>
+
+    <footer class="mt-12 border-t border-neutral-200 pt-6 text-sm text-neutral-400">
+      <p>阑梦清川 · 持续学习，持续记录，持续成长</p>
+    </footer>
+  </article>
+</Layout>
+
+<style>
+  /* Hand-rolled prose: the template ships no typography plugin, and Chinese
+     long-form wants generous line-height more than anything. */
+  .prose {
+    color: var(--color-neutral-700);
+    font-size: 0.95rem;
+    line-height: 1.9;
+  }
+
+  .prose :global(h1),
+  .prose :global(h2),
+  .prose :global(h3),
+  .prose :global(h4) {
+    margin-top: 2em;
+    margin-bottom: 0.75em;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-neutral-900);
+  }
+
+  .prose :global(h1) {
+    font-size: 1.35rem;
+  }
+  .prose :global(h2) {
+    font-size: 1.2rem;
+  }
+  .prose :global(h3) {
+    font-size: 1.05rem;
+  }
+
+  .prose :global(p) {
+    margin: 1em 0;
+  }
+
+  .prose :global(a) {
+    color: var(--color-neutral-900);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .prose :global(img) {
+    margin: 1.5em auto;
+    max-width: 100%;
+    border-radius: 0.75rem;
+  }
+
+  .prose :global(blockquote) {
+    margin: 1.5em 0;
+    border-left: 3px solid var(--color-neutral-300);
+    padding-left: 1em;
+    color: var(--color-neutral-500);
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 1em 0;
+    padding-left: 1.5em;
+  }
+
+  .prose :global(ul) {
+    list-style: disc;
+  }
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+
+  .prose :global(li) {
+    margin: 0.35em 0;
+  }
+
+  .prose :global(code) {
+    border-radius: 0.3rem;
+    background: var(--color-neutral-100);
+    padding: 0.15em 0.4em;
+    font-size: 0.85em;
+  }
+
+  .prose :global(pre) {
+    margin: 1.5em 0;
+    overflow-x: auto;
+    border-radius: 0.75rem;
+    background: var(--color-neutral-900);
+    padding: 1rem 1.25rem;
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  .prose :global(pre code) {
+    background: none;
+    padding: 0;
+    color: var(--color-neutral-100);
+  }
+
+  .prose :global(hr) {
+    margin: 2.5em 0;
+    border-color: var(--color-neutral-200);
+  }
+
+  .prose :global(strong) {
+    color: var(--color-neutral-900);
+  }
+</style>

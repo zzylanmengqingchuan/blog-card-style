@@ -1,0 +1,279 @@
+---
+import type { Card } from "../data/collections";
+
+interface Props {
+  card: Card;
+}
+
+const { card } = Astro.props;
+---
+
+{/* Fills whatever frame it's given - a shaped slot in a folder, or a slide in
+    the carousel - so the same object appears in both places. The wrapper exists
+    to be the query container: the elements below size themselves in cqw against
+    it, and an element can't query itself. */}
+<div class="frame">
+  {
+    card.kind === "photo" && (
+      <figure class="photo shadow">
+        <img src={card.src} alt={card.caption ?? ""} loading="lazy" />
+        {card.caption && (
+          <figcaption class="caption">
+            <p class="caption-title">{card.caption}</p>
+            {card.desc && <p class="caption-desc">{card.desc}</p>}
+          </figcaption>
+        )}
+      </figure>
+    )
+  }
+
+  {/* A project or a recommended tool: icon/banner on top, name, one-line
+      description and an outbound link below. The link stops propagation AND
+      prevents default: the folder itself is an <a>, and stopPropagation alone
+      doesn't stop the browser's default anchor navigation. */}
+  {
+    card.kind === "logo" && (
+      <div class="logocard shadow">
+        <div class:list={["logocard-media", card.fit === "contain" && "contain"]}>
+          <img src={card.logo} alt={card.label ?? ""} loading="lazy" />
+        </div>
+        <div class="logocard-body">
+          <p class="logocard-label">{card.label}</p>
+          {card.desc && <p class="logocard-desc">{card.desc}</p>}
+          {card.href && (
+            <span
+              class="cardlink"
+              role="link"
+              tabindex="0"
+              data-href={card.href}
+              onclick="event.stopPropagation(); event.preventDefault(); window.open(this.dataset.href, '_blank', 'noopener')"
+              onkeydown="if (event.key === 'Enter') { event.stopPropagation(); event.preventDefault(); window.open(this.dataset.href, '_blank', 'noopener'); }"
+            >
+              {card.linkLabel ?? "访问"} →
+            </span>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  {/* The whole article is always there, in miniature - cqw type means it's a
+      real tiny manuscript in the folder and readable prose once the stage
+      scales the very same card up. No stand-ins, no content swapping. The
+      accent strip carries the article's category colour; the footer links to
+      the full text, which lives on this site. */}
+  {
+    card.kind === "note" && (
+      <div class="note shadow">
+        {card.accent && (
+          <div class="note-accent" style={`background:${card.accent}`} />
+        )}
+        <p class="note-title">{card.note}</p>
+        {card.body?.map((p) => <p class="note-p">{p}</p>)}
+        {(card.date || card.href) && (
+          <p class="note-foot">
+            {card.date && <span class="note-date">{card.date}</span>}
+            {card.href && (
+              <span
+                class="cardlink"
+                role="link"
+                tabindex="0"
+                data-href={card.href}
+                onclick="event.stopPropagation(); event.preventDefault(); this.dataset.href.startsWith('/') ? location.assign(this.dataset.href) : window.open(this.dataset.href, '_blank', 'noopener')"
+                onkeydown="if (event.key === 'Enter') { event.stopPropagation(); event.preventDefault(); this.dataset.href.startsWith('/') ? location.assign(this.dataset.href) : window.open(this.dataset.href, '_blank', 'noopener'); }"
+              >
+                {card.linkLabel ?? "访问"} →
+              </span>
+            )}
+          </p>
+        )}
+      </div>
+    )
+  }
+</div>
+
+<style>
+  /* Everything inside is sized in cqw - % of the card's own width - so a card
+     rendered at 90px in a folder and at 350px in the carousel is proportionally
+     identical rather than one having chunky corners and hairline text. */
+  .frame {
+    container-type: inline-size;
+    height: 100%;
+    width: 100%;
+    --pad: 3cqw;
+    --radius: 9cqw;
+    --edge: 0 0 0 1px rgb(0 0 0 / 0.05);
+    --lift: 0 2px 4px rgb(0 0 0 / 0.06), 0 8px 16px rgb(0 0 0 / 0.12);
+  }
+
+  .photo,
+  .note,
+  .logocard {
+    height: 100%;
+    width: 100%;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  /* --radius flips between folder-scale and stage-scale on a class toggle
+     elsewhere; border-radius itself is a plain animatable property, so a
+     transition here eases that flip instead of letting it land as a snap. */
+  .photo,
+  .note,
+  .logocard {
+    background: white;
+    border-radius: var(--radius);
+    transition: border-radius 450ms var(--ease-in-out);
+  }
+
+  .photo {
+    position: relative;
+    padding: var(--pad);
+  }
+
+  /* Concentric corners: the inner radius is the outer minus the gap between
+     them. Matching the two makes the matte look pinched at the corners. */
+  .photo img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    border-radius: calc(var(--radius) - var(--pad));
+    transition: border-radius 450ms var(--ease-in-out);
+  }
+
+  /* Caption sits on the photo's matte, bottom-anchored, with a scrim so white
+     text survives bright images. Inset by --pad to respect the frame. */
+  .caption {
+    position: absolute;
+    inset: auto var(--pad) var(--pad);
+    padding: 10cqw 4cqw 3.5cqw;
+    border-radius: 0 0 calc(var(--radius) - var(--pad)) calc(var(--radius) - var(--pad));
+    background: linear-gradient(to top, rgb(0 0 0 / 0.68), transparent);
+    color: white;
+  }
+
+  .caption-title {
+    font-size: 4.6cqw;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .caption-desc {
+    margin-top: 0.8cqw;
+    font-size: 3.4cqw;
+    line-height: 1.4;
+    opacity: 0.85;
+  }
+
+  /* Project / tool card: banner or icon up top, text below. */
+  .logocard {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .logocard-media {
+    flex: none;
+    height: 40%;
+    background: var(--color-neutral-100);
+  }
+
+  .logocard-media img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  /* Square app icons want breathing room, not a crop. */
+  .logocard-media.contain {
+    display: grid;
+    place-items: center;
+    background: white;
+  }
+
+  .logocard-media.contain img {
+    height: 64%;
+    width: 64%;
+    object-fit: contain;
+  }
+
+  .logocard-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2.2cqw;
+    padding: 4.5cqw 6cqw 6cqw;
+  }
+
+  .logocard-label {
+    font-size: 5.2cqw;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-neutral-800);
+  }
+
+  .logocard-desc {
+    font-size: 3.6cqw;
+    line-height: 1.6;
+    color: var(--color-neutral-500);
+  }
+
+  .cardlink {
+    width: fit-content;
+    font-size: 3.8cqw;
+    font-weight: 500;
+    color: var(--color-neutral-800);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+  }
+
+  /* Hidden overflow here is the folder's page-crop; the stage flips it to
+     scroll when the card is the one being read. */
+  .note {
+    position: relative;
+    height: 100%;
+    padding: 8cqw;
+    padding-top: 11cqw;
+    overflow: hidden;
+  }
+
+  /* Category colour as a washi-tape strip across the top edge. */
+  .note-accent {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2.4cqw;
+  }
+
+  .note-title {
+    font-size: 7.5cqw;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-neutral-800);
+  }
+
+  .note-p {
+    margin-top: 4cqw;
+    font-size: 4.2cqw;
+    line-height: 1.7;
+    color: var(--color-neutral-600);
+  }
+
+  .note-foot {
+    margin-top: 4cqw;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2cqw;
+  }
+
+  .note-date {
+    font-size: 3.4cqw;
+    color: var(--color-neutral-400);
+  }
+
+  .note .cardlink {
+    display: inline-block;
+    font-size: 4.2cqw;
+  }
+</style>
